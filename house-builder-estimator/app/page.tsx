@@ -35,7 +35,6 @@ export default function HomePage(){
  const supabase = getSupabaseBrowserClient();
  const [authReady,setAuthReady] = useState(false);
  const [userEmail,setUserEmail] = useState("");
- const [userRole,setUserRole] = useState("staff");
  const [size,setSize]=useState("5 Marla"),[category,setCategory]=useState<Category>("Standard"),[stage,setStage]=useState<Stage>("grey");
  const [material,setMaterial]=useState(true),[items,setItems]=useState<Item[]>(initial),[tab,setTab]=useState("BOQ Workspace");
  const [client,setClient]=useState(""),[location,setLocation]=useState(""),[plot,setPlot]=useState("5 Marla"),[notice,setNotice]=useState("");
@@ -50,7 +49,7 @@ export default function HomePage(){
      setUserEmail(session.user.email ?? "");
      const { data: profile, error } = await supabase
        .from("profiles")
-       .select("role,is_active")
+       .select("is_active")
        .eq("user_id", session.user.id)
        .maybeSingle();
      if(!alive) return;
@@ -59,7 +58,6 @@ export default function HomePage(){
        router.replace("/login?error=profile");
        return;
      }
-     setUserRole(profile.role);
      setAuthReady(true);
    };
    void checkSession();
@@ -69,7 +67,7 @@ export default function HomePage(){
    return ()=>{ alive=false; listener.subscription.unsubscribe(); };
  },[router,supabase]);
  const loadCurrentRates=async()=>{if(!supabase)return;setRatesLoading(true);setRateNotice("");const today=new Date().toISOString().slice(0,10);const {data,error}=await supabase.from("rate_cards").select("item_name,rate_type,rate,effective_from,effective_to").eq("city","Lahore").lte("effective_from",today).or(`effective_to.is.null,effective_to.gte.${today}`).order("effective_from",{ascending:false});if(error){setRateNotice(`Could not load Lahore rates: ${error.message}`);setRatesLoading(false);return;}const seen=new Set<string>();const active=(data??[]).filter((r:any)=>{const key=`${String(r.item_name).trim().toLowerCase()}|${r.rate_type}`;if(seen.has(key))return false;seen.add(key);return true;});setRateCards(active as any);setRateNotice(`${active.length} current Lahore rate record(s) loaded.`);setRatesLoading(false);};
- const applyCurrentRates=()=>{if(!rateCards.length){setRateNotice("No current Lahore rates found. Ask Admin to add rates first.");return;}let changed=0;setItems(prev=>prev.map(item=>{const key=item.name.trim().toLowerCase();const materialRate=rateCards.find(r=>r.item_name.trim().toLowerCase()===key&&r.rate_type==="material");const labourRate=rateCards.find(r=>r.item_name.trim().toLowerCase()===key&&r.rate_type==="labour");if(!materialRate&&!labourRate)return item;changed++;return {...item,rate:materialRate?Number(materialRate.rate):item.rate,labourRate:labourRate?Number(labourRate.rate):item.labourRate};}));setRateNotice(`${changed} BOQ line(s) matched and updated. Unmatched lines retain their existing rates.`);};
+ const applyCurrentRates=()=>{if(!rateCards.length){setRateNotice("No current Lahore rates found. Add rate records in Material & Labour Rates.");return;}let changed=0;setItems(prev=>prev.map(item=>{const key=item.name.trim().toLowerCase();const materialRate=rateCards.find(r=>r.item_name.trim().toLowerCase()===key&&r.rate_type==="material");const labourRate=rateCards.find(r=>r.item_name.trim().toLowerCase()===key&&r.rate_type==="labour");if(!materialRate&&!labourRate)return item;changed++;return {...item,rate:materialRate?Number(materialRate.rate):item.rate,labourRate:labourRate?Number(labourRate.rate):item.labourRate};}));setRateNotice(`${changed} BOQ line(s) matched and updated. Unmatched lines retain their existing rates.`);};
  const factor=factors[size];
  const adjusted=useMemo(()=>items.map(i=>({...i,qty:Math.round(i.qty*factor/factors["5 Marla"]*100)/100})),[items,factor]);
  const calc=(item:Item,includeMaterial=true)=> item.qty*(includeMaterial?item.rate:item.labourRate)*quality[category];
@@ -141,7 +139,7 @@ export default function HomePage(){
  if(!authReady) return <main className="authLoading"><div className="authSpinner"/><p>Loading your BuildCost workspace…</p></main>;
  async function signOut(){ if(supabase) await supabase.auth.signOut(); router.replace("/login"); router.refresh(); }
  return <main>
-  <header className="topbar"><div className="brand"><div className="logo">BC</div><div><b>BuildCost Pakistan</b><small>House Estimation & Quotations</small></div></div><div className="search"><Search size={16}/><span>Search projects, quotations, BOQs...</span><kbd>Ctrl K</kbd></div><button className="menuBtn"><Menu size={18}/> Menu</button><button className="bell"><Bell size={18}/></button><div className="owner"><div className="avatar">{userEmail.slice(0,1).toUpperCase()}</div><div><b>{userEmail || "Team member"}</b><small>{userRole.charAt(0).toUpperCase()+userRole.slice(1)}</small></div><button className="signOutBtn" onClick={signOut}>Sign out</button></div></header>
+  <header className="topbar"><div className="brand"><div className="logo">BC</div><div><b>BuildCost Pakistan</b><small>House Estimation & Quotations</small></div></div><div className="search"><Search size={16}/><span>Search projects, quotations, BOQs...</span><kbd>Ctrl K</kbd></div><button className="menuBtn"><Menu size={18}/> Menu</button><button className="bell"><Bell size={18}/></button><div className="owner"><div className="avatar">{userEmail.slice(0,1).toUpperCase()}</div><div><b>{userEmail || "Team member"}</b><small>Signed-in user</small></div><button className="signOutBtn" onClick={signOut}>Sign out</button></div></header>
   <section className="hero"><div><div className="crumb">Dashboard　/　Estimation　/　{size}</div><h1>{size} House BOQ</h1><p>Construction estimate · {category} specification · Pakistan</p><div className="heroActions"><button className="primary" onClick={()=>setTab("Quotation Builder")}><Plus size={16}/> Make a Quotation</button><button className="light" onClick={()=>setNotice("BOQ template is ready to save once Supabase is connected.")}><Save size={15}/> Save as My BOQ</button></div></div><div className="stats"><div className="stat"><small><FileText size={13}/> TOTAL COST</small><strong>{compact(greyTotal+finishTotal)}</strong><span>Grey Structure + Finishing</span></div><div className="stat"><small><Ruler size={13}/> PER SQ FT</small><strong>{money((greyTotal+finishTotal)/Math.max(1,2560*factor))}</strong><span>Covered area estimate</span></div><div className="stat"><small><Layers size={13}/> GREY STRUCTURE</small><strong>{compact(greyTotal)}</strong><span>Structure estimate</span></div><div className="stat"><small><Hammer size={13}/> FINISHING</small><strong>{compact(finishTotal)}</strong><span>Finishing estimate</span></div></div></section>
   <nav className="tabs">{["BOQ Workspace","Ready Quotations","Cost Estimator","Rates & Cost Index"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t==="BOQ Workspace"?<Calculator size={14}/>:t==="Ready Quotations"?<FileText size={14}/>:<Wallet size={14}/>} {t}</button>)}</nav>
   <div className="workspace">
