@@ -70,7 +70,7 @@ export default function LoginPage() {
         </form>
         {message && <p className="authMessage" role="status">{message}</p>}
         <p className="authSwitch">{mode === "login" ? "New team member?" : "Already have an account?"} <button onClick={()=>{setMode(mode === "login" ? "signup" : "login");setMessage("");}}>{mode === "login" ? "Create account" : "Sign in"}</button></p>
-        <p className="authSecurity">New accounts receive the Staff role by default. An administrator must assign any elevated role.</p>
+        <p className="authSecurity">Sign in to access your company workspace and its available tools.</p>
       </section>
     </main>
   );
