@@ -22,7 +22,7 @@ jobs:
       - name: Extract ZIP
         run: |
           mkdir -p extracted
-          unzip -o myproject.zip -d extracted
+          unzip -o BuildCost-Pakistan-Consolidated-Final.zip -d extracted
 
       - name: Commit extracted files
         run: |
