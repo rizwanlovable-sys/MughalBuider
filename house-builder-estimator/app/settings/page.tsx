@@ -97,6 +97,11 @@ const fields: {
   },
 ];
 
+// Safely convert null and undefined values into strings.
+function safeTrim(value: unknown): string {
+  return String(value ?? "").trim();
+}
+
 export default function CompanySettingsPage() {
   const router = useRouter();
   const supabase = getSupabaseBrowserClient();
@@ -108,6 +113,7 @@ export default function CompanySettingsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  // Load company settings from Supabase.
   useEffect(() => {
     let live = true;
 
@@ -130,9 +136,6 @@ export default function CompanySettingsPage() {
           return;
         }
 
-        // Load existing company settings.
-        // Do not use abortSignal(): it is not supported
-        // by some Supabase client versions.
         const { data, error: queryError } = await supabase
           .from("company_settings")
           .select("*")
@@ -145,7 +148,21 @@ export default function CompanySettingsPage() {
 
         if (data) {
           setRowId(data.id);
-          setForm({ ...blank, ...data });
+
+          setForm({
+            ...blank,
+            ...data,
+            company_name: safeTrim(data.company_name),
+            logo_url: safeTrim(data.logo_url),
+            address: safeTrim(data.address),
+            phone: safeTrim(data.phone),
+            email: safeTrim(data.email),
+            ntn: safeTrim(data.ntn),
+            quotation_header: safeTrim(data.quotation_header),
+            quotation_footer: safeTrim(data.quotation_footer),
+            payment_terms: safeTrim(data.payment_terms),
+            bank_details: safeTrim(data.bank_details),
+          });
         }
       } catch (e) {
         if (live) {
@@ -169,6 +186,7 @@ export default function CompanySettingsPage() {
     };
   }, [supabase, router]);
 
+  // Save company settings to Supabase.
   async function save() {
     if (!supabase || saving) return;
 
@@ -190,28 +208,29 @@ export default function CompanySettingsPage() {
         );
       }
 
+      // Prepare safe database values.
       const payload = {
-        company_name: form.company_name.trim(),
-        logo_url: form.logo_url.trim() || null,
-        address: form.address.trim() || null,
-        phone: form.phone.trim() || null,
-        email: form.email.trim() || null,
-        ntn: form.ntn.trim() || null,
-        quotation_header: form.quotation_header.trim() || null,
-        quotation_footer: form.quotation_footer.trim() || null,
-        payment_terms: form.payment_terms.trim() || null,
-        bank_details: form.bank_details.trim() || null,
+        company_name: safeTrim(form.company_name),
+        logo_url: safeTrim(form.logo_url) || null,
+        address: safeTrim(form.address) || null,
+        phone: safeTrim(form.phone) || null,
+        email: safeTrim(form.email) || null,
+        ntn: safeTrim(form.ntn) || null,
+        quotation_header: safeTrim(form.quotation_header) || null,
+        quotation_footer: safeTrim(form.quotation_footer) || null,
+        payment_terms: safeTrim(form.payment_terms) || null,
+        bank_details: safeTrim(form.bank_details) || null,
       };
 
       if (!payload.company_name) {
         throw new Error("Please enter the company name.");
       }
 
-      let data;
-      let saveError;
+      let data: { id: string | number } | null = null;
+      let saveError: { message: string } | null = null;
 
       if (rowId) {
-        // Update existing company settings.
+        // Update existing record.
         const result = await supabase
           .from("company_settings")
           .update(payload)
@@ -222,7 +241,7 @@ export default function CompanySettingsPage() {
         data = result.data;
         saveError = result.error;
       } else {
-        // Create company settings if no record exists.
+        // Insert a new record.
         const result = await supabase
           .from("company_settings")
           .insert(payload)
@@ -233,11 +252,13 @@ export default function CompanySettingsPage() {
         saveError = result.error;
       }
 
-      if (saveError) throw saveError;
+      if (saveError) {
+        throw saveError;
+      }
 
       if (!data?.id) {
         throw new Error(
-          "No settings record was returned. Check Supabase permissions and whether the existing record can be updated."
+          "Supabase did not confirm the saved record. Check company_settings table permissions and existing records."
         );
       }
 
@@ -273,7 +294,9 @@ export default function CompanySettingsPage() {
           <div>
             <small>COMPANY WORKSPACE · CONFIGURATION</small>
             <h1>Company Settings</h1>
-            <p>Manage company information printed on quotations.</p>
+            <p>
+              Manage company information printed on quotations.
+            </p>
           </div>
         </div>
 
@@ -323,7 +346,7 @@ export default function CompanySettingsPage() {
                   f.key === "address" ? (
                     <textarea
                       rows={f.key === "address" ? 2 : 3}
-                      value={String(form[f.key] ?? "")}
+                      value={safeTrim(form[f.key])}
                       placeholder={f.placeholder}
                       onChange={(e) =>
                         setForm((v) => ({
@@ -334,7 +357,7 @@ export default function CompanySettingsPage() {
                     />
                   ) : (
                     <input
-                      value={String(form[f.key] ?? "")}
+                      value={safeTrim(form[f.key])}
                       placeholder={f.placeholder}
                       onChange={(e) =>
                         setForm((v) => ({
@@ -348,10 +371,10 @@ export default function CompanySettingsPage() {
               ))}
             </div>
 
-            {form.logo_url && (
+            {safeTrim(form.logo_url) && (
               <div className="settingsLogo">
                 <img
-                  src={form.logo_url}
+                  src={safeTrim(form.logo_url)}
                   alt="Company logo preview"
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
@@ -364,7 +387,10 @@ export default function CompanySettingsPage() {
             <div className="moduleFormActions">
               <button
                 className="modulePrimary"
-                disabled={saving || !form.company_name.trim()}
+                disabled={
+                  saving ||
+                  !safeTrim(form.company_name)
+                }
                 onClick={() => void save()}
               >
                 <Save size={15} />
