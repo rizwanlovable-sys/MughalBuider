@@ -9,7 +9,14 @@ import { ArrowLeft, BookOpen, Plus, Trash2 } from "lucide-react";
 type Template={id:string;template_name:string;house_size:string;category:string;construction_stage:string;include_material:boolean;description:string|null;is_default:boolean};
 type Item={description:string;section_name:string;unit:string;quantity:string;material_rate:string;labour_rate:string};
 const sizes=["3 Marla","5 Marla","7 Marla","10 Marla","1 Kanal"];
-const blank:Item={description:"",section_name:"",unit:"Sq Ft",quantity:"1",material_rate:"0",labour_rate:"0"};
+const blank: Item = {
+  description: "",
+  section_name: "",
+  unit: "",
+  quantity: "",
+  material_rate: "",
+  labour_rate: "",
+};
 export default function BoqTemplatesPage(){
  const router=useRouter();const supabase=getSupabaseBrowserClient();const [templates,setTemplates]=useState<Template[]>([]);const [items,setItems]=useState<Record<string,number>>({});const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState("");const [show,setShow]=useState(false);const [form,setForm]=useState({template_name:"",house_size:"5 Marla",category:"Standard",construction_stage:"grey_structure",include_material:true,description:""});const [lines,setLines]=useState<Item[]>([{...blank}]);
  async function load(){if(!supabase){router.replace("/login");return;}const {data:{session}}=await supabase.auth.getSession();if(!session){router.replace("/login");return;}const {data,error}=await supabase.from("boq_templates").select("id,template_name,house_size,category,construction_stage,include_material,description,is_default").order("created_at",{ascending:false});if(error)setError(error.message);const list=(data??[]) as Template[];setTemplates(list);if(list.length){const result=await supabase.from("boq_template_items").select("id,template_id").in("template_id",list.map(t=>t.id));const counts:Record<string,number>={};(result.data??[]).forEach((x:any)=>counts[x.template_id]=(counts[x.template_id]||0)+1);setItems(counts);}setLoading(false);}
