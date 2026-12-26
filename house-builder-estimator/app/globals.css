@@ -48,3 +48,5 @@
 .areaSettingsRow{grid-template-columns:1fr 1fr!important}.areaSettingsRow input{width:min(100%,280px);padding:10px 12px;border:1px solid #dfe7e1;border-radius:8px;font:inherit;font-size:13px;color:#24352a;background:#fff}.areaSave{border:0;cursor:pointer;margin:14px 18px 18px;font:inherit}.areaSave:disabled{opacity:.6;cursor:wait}
 @media(max-width:560px){.areaSettingsRow{grid-template-columns:1fr 1fr!important}.areaSettingsRow>span:last-child{display:block!important}.areaSettingsRow input{width:100%;min-width:0}}
 .left input[type=number]{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+
+.labourSummary{margin-top:12px;padding:11px 10px;background:#f7f2e9;border:1px solid #eee3d1;border-radius:8px}.labourSummary div{display:flex;justify-content:space-between;align-items:center;gap:6px}.labourSummary span{font-size:9px;font-weight:800;letter-spacing:.6px;color:#95611f}.labourSummary strong{font-size:13px;color:#282a2f;white-space:nowrap}.labourSummary small{display:block;margin-top:6px;color:#777;font-size:9px;line-height:1.5}
