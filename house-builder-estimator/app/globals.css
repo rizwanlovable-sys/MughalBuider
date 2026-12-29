@@ -43,3 +43,6 @@
 
 .emptyEstimate{padding:34px 22px;text-align:center;color:#777;background:#faf9f6;border:1px dashed #d8d2c8;border-radius:12px;font-size:14px;line-height:1.7}
 .rateTools button:disabled,.docActions button:disabled{opacity:.45;cursor:not-allowed}
+
+/* New BOQ estimate labour-cost summary */
+.labourSummary{margin-top:14px;padding:11px 10px;background:#f7f2e8;border:1px solid #eee3d0;border-radius:9px;display:flex;flex-direction:column;gap:5px}.labourSummary b{font-size:9px;letter-spacing:.6px;color:#95601f}.labourSummary strong{font-size:17px;color:#292b30}.labourSummary small{font-size:9px;color:#777}.tableWrap table{min-width:1000px}
