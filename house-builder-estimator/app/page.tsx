@@ -28,6 +28,10 @@ export default function HomePage(){
  const [pendingTemplateItems,setPendingTemplateItems]=useState<TemplateItem[]>([]);
  const [appliedTemplate,setAppliedTemplate]=useState<Template|null>(null);
  const [manualRateEdits,setManualRateEdits]=useState<Record<string,{material?:boolean;labour?:boolean}>>({});
+ const [coveredArea,setCoveredArea]=useState("");
+ const [coveredAreaLoading,setCoveredAreaLoading]=useState(false);
+ const [coveredAreaSaving,setCoveredAreaSaving]=useState(false);
+ const [coveredAreaMessage,setCoveredAreaMessage]=useState("");
  useEffect(()=>{
    if(!supabase){ router.replace("/login"); return; }
    let alive = true;
@@ -55,6 +59,31 @@ export default function HomePage(){
    });
    return ()=>{ alive=false; listener.subscription.unsubscribe(); };
  },[router,supabase]);
+ useEffect(()=>{
+   let active=true;
+   async function loadCoveredArea(){
+     if(!supabase)return;
+     setCoveredAreaLoading(true);setCoveredAreaMessage("");
+     const {data,error}=await supabase.from("house_size_settings").select("covered_area_sqft").eq("house_size",size).maybeSingle();
+     if(!active)return;
+     if(error){setCoveredArea("");setCoveredAreaMessage(`Covered area settings unavailable: ${error.message}`);}
+     else setCoveredArea(data?.covered_area_sqft==null?"":String(data.covered_area_sqft));
+     setCoveredAreaLoading(false);
+   }
+   void loadCoveredArea();
+   return ()=>{active=false;};
+ },[size,supabase]);
+ const saveCoveredArea=async()=>{
+   if(!supabase)return;
+   const value=Number(coveredArea);
+   if(!Number.isFinite(value)||value<=0){setCoveredAreaMessage("Enter a covered area greater than zero sq ft.");return;}
+   setCoveredAreaSaving(true);setCoveredAreaMessage("");
+   const {data:{user}}=await supabase.auth.getUser();
+   const {error}=await supabase.from("house_size_settings").upsert({house_size:size,covered_area_sqft:value,updated_by:user?.id??null},{onConflict:"house_size"});
+   if(error)setCoveredAreaMessage(`Unable to save covered area: ${error.message}`);
+   else setCoveredAreaMessage(`Covered area saved for ${size}.`);
+   setCoveredAreaSaving(false);
+ };
  const resetEstimate=()=>{setItems([]);setAppliedTemplate(null);setMatchingTemplate(null);setPendingTemplateItems([]);setRateCards([]);setManualRateEdits({});setRateNotice("");};
  const loadCurrentRates=async()=>{
    if(!supabase)return;
@@ -101,6 +130,7 @@ export default function HomePage(){
    setRateNotice(`Applied ${next.length} item(s) from ${matchingTemplate.template_name}. Material rates matched: ${materialMatched}; labour rates matched: ${labourMatched}; items without a matching rate: ${unmatched}. Template rates were retained where no Lahore rate matched.`);
  };
  const factor=factors[size];
+ const coveredAreaValue=Number(coveredArea)||0;
  const adjusted=useMemo(()=>items,[items]);
  const calc=(item:Item,includeMaterial=true)=> item.qty*(includeMaterial?item.rate:item.labourRate);
  const grey=adjusted.filter(i=>i.stage==="grey"), finish=adjusted.filter(i=>i.stage==="finishing");
@@ -127,6 +157,7 @@ export default function HomePage(){
      category,
      status:"planning",
      contract_amount:shownTotal,
+     covered_area_sqft:coveredAreaValue>0?coveredAreaValue:null,
      created_by:user.id
    }).select("id").single();
    if(projectError||!project){setNotice(`Project save failed: ${projectError?.message??"No project record returned."}`);return;}
@@ -175,9 +206,9 @@ export default function HomePage(){
  if(!authReady) return <main className="authLoading"><div className="authSpinner"/><p>Loading your BuildCost workspace…</p></main>;
  async function signOut(){ if(supabase) await supabase.auth.signOut(); router.replace("/login"); router.refresh(); }
  return <main>
-  <section className="hero"><div><button type="button" className="dashboardBack" onClick={()=>router.push("/dashboard")}><LayoutDashboard size={14}/> Back to Dashboard</button><h1>{size} House BOQ</h1><p>Construction estimate · {category} specification · Pakistan</p><div className="heroActions"><button className="primary" onClick={()=>setTab("Quotation Builder")}><Plus size={16}/> Make a Quotation</button></div></div><div className="stats"><div className="stat"><small><FileText size={13}/> TOTAL COST</small><strong>{compact(greyTotal+finishTotal)}</strong><span>Grey Structure + Finishing</span></div><div className="stat"><small><Ruler size={13}/> PER SQ FT</small><strong>{money((greyTotal+finishTotal)/Math.max(1,2560*factor))}</strong><span>Covered area estimate</span></div><div className="stat"><small><Layers size={13}/> GREY STRUCTURE</small><strong>{compact(greyTotal)}</strong><span>Structure estimate</span></div><div className="stat"><small><Hammer size={13}/> FINISHING</small><strong>{compact(finishTotal)}</strong><span>Finishing estimate</span></div></div></section>
+  <section className="hero"><div><button type="button" className="dashboardBack" onClick={()=>router.push("/dashboard")}><LayoutDashboard size={14}/> Back to Dashboard</button><h1>{size} House BOQ</h1><p>Construction estimate · {category} specification · Pakistan</p><div className="heroActions"><button className="primary" onClick={()=>setTab("Quotation Builder")}><Plus size={16}/> Make a Quotation</button></div></div><div className="stats"><div className="stat"><small><FileText size={13}/> TOTAL COST</small><strong>{compact(greyTotal+finishTotal)}</strong><span>Grey Structure + Finishing</span></div><div className="stat"><small><Ruler size={13}/> PER SQ FT</small><strong>{(coveredAreaValue>0?money((greyTotal+finishTotal)/coveredAreaValue):"—")}</strong><span>{coveredAreaValue>0?`${coveredAreaValue.toLocaleString("en-PK")} sq ft covered area`:"Set covered area in Project Setup"}</span></div><div className="stat"><small><Layers size={13}/> GREY STRUCTURE</small><strong>{compact(greyTotal)}</strong><span>Structure estimate</span></div><div className="stat"><small><Hammer size={13}/> FINISHING</small><strong>{compact(finishTotal)}</strong><span>Finishing estimate</span></div></div></section>
   <div className="workspace">
-   <aside className="panel left"><h3>PROJECT SETUP</h3><label>HOUSE SIZE</label><select value={size} onChange={e=>{setSize(e.target.value);resetEstimate();}}>{sizes.map(s=><option key={s}>{s}</option>)}</select><label>QUALITY CATEGORY</label><div className="quality">{(["Standard","VIP","Premium"] as Category[]).map(c=><button key={c} onClick={()=>{setCategory(c);resetEstimate();}} className={category===c?"chosen":""}>{c}</button>)}</div><label>BOQ SECTIONS</label><div className="sectionLink" onClick={()=>{setStage("grey");resetEstimate();}}><b>A · GREY STRUCTURE</b><strong>{compact(greyTotal)}</strong></div><div className="subLink">A-1　Main Materials <b>{compact(grey.filter(i=>i.section==="A-1").reduce((s,i)=>s+calc(i),0))}</b></div><div className="subLink">A-2　Other Materials & Services</div><div className="subLink">A-3　Labour Cost</div><div className="sectionLink" onClick={()=>{setStage("finishing");resetEstimate();}}><b>B · FINISHING</b><strong>{compact(finishTotal)}</strong></div>{["Electrical Works","False Ceiling Works","Tiles & Marble Works","Aluminium Windows","Wood Works","Paint & Polish","Washroom Fittings"].map((x,i)=><div className="subLink" key={x}>B-{i+1}　{x}</div>)}<div className="saved"><CheckCircle2 size={14}/> Template-based estimate</div></aside>
+   <aside className="panel left"><h3>PROJECT SETUP</h3><label>HOUSE SIZE</label><select value={size} onChange={e=>{setSize(e.target.value);resetEstimate();}}>{sizes.map(s=><option key={s}>{s}</option>)}</select><label>COVERED AREA (SQ FT)</label><input type="number" min="1" step="0.01" value={coveredArea} onChange={e=>{setCoveredArea(e.target.value);setCoveredAreaMessage("");}} placeholder="Enter covered construction area" disabled={coveredAreaLoading}/><button type="button" className="wide outline" onClick={()=>void saveCoveredArea()} disabled={coveredAreaSaving||coveredAreaLoading}>{coveredAreaSaving?"Saving…":"Save Covered Area"}</button>{coveredAreaMessage&&<small className="rateNotice">{coveredAreaMessage}</small>}<small className="muted">Used only for per-sq-ft calculation; BOQ item quantities, rates and total-cost calculations remain unchanged.</small><label>QUALITY CATEGORY</label><div className="quality">{(["Standard","VIP","Premium"] as Category[]).map(c=><button key={c} onClick={()=>{setCategory(c);resetEstimate();}} className={category===c?"chosen":""}>{c}</button>)}</div><label>BOQ SECTIONS</label><div className="sectionLink" onClick={()=>{setStage("grey");resetEstimate();}}><b>A · GREY STRUCTURE</b><strong>{compact(greyTotal)}</strong></div><div className="subLink">A-1　Main Materials <b>{compact(grey.filter(i=>i.section==="A-1").reduce((s,i)=>s+calc(i),0))}</b></div><div className="subLink">A-2　Other Materials & Services</div><div className="subLink">A-3　Labour Cost</div><div className="sectionLink" onClick={()=>{setStage("finishing");resetEstimate();}}><b>B · FINISHING</b><strong>{compact(finishTotal)}</strong></div>{["Electrical Works","False Ceiling Works","Tiles & Marble Works","Aluminium Windows","Wood Works","Paint & Polish","Washroom Fittings"].map((x,i)=><div className="subLink" key={x}>B-{i+1}　{x}</div>)}<div className="saved"><CheckCircle2 size={14}/> Template-based estimate</div></aside>
    <section className="panel center">
     <div className="docHead"><div className="docBrand"><div className="docLogo">BC</div><div><b>BuildCost Pakistan</b><small>Engineers · Builders · Estimators</small></div></div><div className="docTitle"><h2>{tab==="Quotation Builder"?"QUOTATION BUILDER":"BILL OF QUANTITIES"}</h2><small>{size} · {category} Grade · {material?"With Material":"Without Material"} · {appliedTemplate?.template_name||"Template not applied"}</small></div></div>
     <div className="clientFields"><div><label>CLIENT</label><input value={client} onChange={e=>setClient(e.target.value)} placeholder="Client name"/></div><div><label>LOCATION</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Site location / city"/></div><div><label>PLOT</label><b>{size}</b></div><div><label>QUALITY</label><b>{category}</b></div></div>
