@@ -1,0 +1,32 @@
+BuildCost Pakistan – Covered Area Settings + Estimate Override
+
+IMPLEMENTATION MATCHES THE PROVIDED SCREENSHOTS
+
+1. Dashboard has a “Covered Area Settings” tile.
+2. Covered Area Settings lets an authenticated user enter and save the standard covered area for each house size:
+   - 3 Marla
+   - 5 Marla
+   - 7 Marla
+   - 10 Marla
+   - 1 Kanal
+3. New BOQ / Estimate automatically loads the configured value after the user selects a house size.
+4. The Covered Area (Sq Ft) field on the left Project Setup panel is editable. Changing it overrides the default for this estimate only; it does not update the company-wide house-size setting.
+5. The PER SQ FT card calculates:
+      Cost per covered sq ft = (Grey Structure Total + Finishing Total) / Covered Area
+   If covered area is blank or zero, it displays “—” rather than dividing by zero.
+6. When a quotation is saved, the area used is stored with the project and quotation snapshot. The quotation detail screen can display the saved area and cost per sq ft.
+7. Existing BOQ item quantity, material-rate, labour-rate and amount calculations are unchanged. This implementation does not add new quantity-factor controls to BOQ Templates.
+
+SUPABASE MIGRATIONS
+Run in this order, if not already applied:
+1. supabase/migrations/20261229_house_size_covered_area_settings.sql
+2. supabase/migrations/20261230_quotation_covered_area_snapshot.sql
+
+SETUP
+1. Sign in and open Dashboard → Covered Area Settings.
+2. Enter your company's approved standard covered area for each house size and save.
+3. Open New BOQ / Estimate and select a house size. The configured area will load in the left-side Covered Area field.
+4. If this particular proposal has a different covered area, edit the field. Only this estimate's calculation and saved snapshot use the override; the central default remains unchanged.
+
+MEASUREMENT
+Enter total covered floor area in square feet across the floors included in your company's measurement standard. Do not enter plot area. Decide consistently how porch, mumty, basement and semi-covered areas are treated.

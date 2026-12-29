@@ -1,0 +1,13 @@
+-- BuildCost Pakistan database migration status
+--
+-- The original starter schema in this file has been superseded by the full
+-- database migration supplied in the BuildCost Pakistan conversation.
+-- The user has confirmed that migration executed successfully in Supabase.
+--
+-- Do not run the old starter schema on top of the migrated database.
+-- The current database includes profiles, company_settings, BOQ templates,
+-- Lahore rate_cards, projects, project_boq_items, quotations,
+-- quotation_items, quotation_revisions and project_expenses, with RLS.
+--
+-- For a fresh Supabase project, use the current full migration from the
+-- conversation before running this application.
