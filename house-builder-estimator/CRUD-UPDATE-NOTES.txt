@@ -1,0 +1,3 @@
+BuildCost Pakistan CRUD update
+
+Implemented full edit forms and per-record delete actions for projects, BOQ templates and their item lines, Lahore rate cards, project expenses, project BOQ items, quotations, and company settings. Dashboard and reports remain read-only because they display calculated summaries rather than editable database records.
