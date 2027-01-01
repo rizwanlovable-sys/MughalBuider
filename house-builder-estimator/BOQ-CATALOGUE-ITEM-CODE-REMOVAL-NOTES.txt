@@ -1,0 +1,15 @@
+BOQ ITEM CATALOGUE: ITEM CODE REMOVAL
+
+Application changes:
+- Removed Item Code from the BOQ Item Catalogue create/edit form.
+- Removed Code from the catalogue list/table and search logic.
+- Catalogue records are loaded and saved using description, default_section, unit, is_active and UUID id.
+- Other item_code fields belonging to quotation_items are intentionally unchanged; they are separate quotation snapshot data, not the BOQ catalogue field.
+
+Database migration:
+Run supabase/migrations/20270101_remove_boq_catalogue_item_code.sql in the Supabase SQL Editor:
+
+ALTER TABLE public.boq_item_catalogue
+  DROP COLUMN IF EXISTS item_code;
+
+This drops only the item_code column from public.boq_item_catalogue. It does not drop item_code from quotation_items or any other table.
